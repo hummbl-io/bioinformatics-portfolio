@@ -3,12 +3,26 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: mamba-org/setup-micromamba@v1
-        with:
-          environment-file: env/environment.yml
-          environment-name: bioport
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install micromamba
+        env:
+          MAMBA_VERSION: 1.5.10-0
+          MAMBA_SHA256: 80057e007579d482a39dc283dd3e725503e34da7e7c51844957164511cdb917b
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/micromamba" \
+            "https://github.com/mamba-org/micromamba-releases/releases/download/${MAMBA_VERSION}/micromamba-linux-64"
+          echo "${MAMBA_SHA256}  $RUNNER_TEMP/bin/micromamba" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/bin/micromamba"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "MAMBA_ROOT_PREFIX=$RUNNER_TEMP/micromamba" >> "$GITHUB_ENV"
+      - name: Create the environment
+        run: |
+          printf 'channels:\n  - conda-forge\n' > "$RUNNER_TEMP/condarc"
+          micromamba create --yes --name bioport --file env/environment.yml \
+            --log-level warning --rc-file "$RUNNER_TEMP/condarc" < /dev/null
       - name: tests
         run: |
           micromamba run -n bioport python -m pytest -q
