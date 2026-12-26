@@ -5,8 +5,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Create the environment with the runner's own conda
-        run: '"$CONDA/bin/conda" env create --quiet --name bioport --file env/environment.yml'
+      - name: Install micromamba
+        env:
+          MAMBA_VERSION: 2.10.0-1
+          MAMBA_SHA256: 73ffc9f5294c552c6abf3c647a014e3076a19e6dccd01286302e923a1cba9d1d
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/micromamba" \
+            "https://github.com/mamba-org/micromamba-releases/releases/download/${MAMBA_VERSION}/micromamba-linux-64"
+          echo "${MAMBA_SHA256}  $RUNNER_TEMP/bin/micromamba" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/bin/micromamba"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "MAMBA_ROOT_PREFIX=$RUNNER_TEMP/micromamba" >> "$GITHUB_ENV"
+      - name: Create the environment
+        run: micromamba create --yes --quiet --name bioport --file env/environment.yml
       - name: tests
         run: |
-          "$CONDA/bin/conda" run -n bioport python -m pytest -q
+          micromamba run -n bioport python -m pytest -q
