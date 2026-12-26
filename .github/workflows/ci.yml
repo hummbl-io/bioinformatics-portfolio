@@ -4,11 +4,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: mamba-org/setup-micromamba@v1
-        with:
-          environment-file: env/environment.yml
-          environment-name: bioport
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Create the environment with the runner's own conda
+        run: '"$CONDA/bin/conda" env create --quiet --name bioport --file env/environment.yml'
       - name: tests
         run: |
-          micromamba run -n bioport python -m pytest -q
+          "$CONDA/bin/conda" run -n bioport python -m pytest -q
